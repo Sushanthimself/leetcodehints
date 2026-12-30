@@ -1,115 +1,88 @@
 # LeetCode Hints
 
-A Chrome extension that gives you **step-wise, progressive hints** for LeetCode problems — without spoiling the solution.
+![Users](https://img.shields.io/endpoint?url=https%3A%2F%2Fleetcodehints.vercel.app%2Fapi%2Fstats%3Fbadge%3Dusers)
+![Live now](https://img.shields.io/endpoint?url=https%3A%2F%2Fleetcodehints.vercel.app%2Fapi%2Fstats%3Fbadge%3Dlive)
 
-Instead of jumping straight to the answer, LeetCode Hints nudges you through the thought process: from a vague conceptual push, to the right approach, to a concrete strategy, and finally a code snippet if you need it.
+A LeetCode coach for Chrome that remembers how you get stuck.
 
----
-
-## Features
-
-- **Step-wise progressive hints** — each click reveals the next level of help:
-  1. **Nudge** — a gentle conceptual push
-  2. **Approach** — the right technique/data structure
-  3. **Strategy** — specific implementation guidance
-  4. **Code Hint** — a Python code snippet with copy-to-clipboard
-- **Hint history** — all previous hints stay visible as numbered cards
-- **"Show Code" shortcut** — jump straight to the code snippet when you're stuck
-- **Auto-detects problems** — scrapes the title, difficulty, and description from the page
-- **SPA-aware** — automatically refreshes when you navigate to a different problem
-- **Draggable overlay** — float the panel anywhere on the screen
-- **Translucent glassmorphism UI** — clean, professional black & white design that blends with the page
-- **Shadow DOM isolation** — styles never conflict with LeetCode's UI
-- **Vercel Serverless Backend** — calls Gemini 2.5 Flash for high-quality hints
-- **Upstash Redis Caching** — caches hint responses to optimize performance and reduce API costs
+- **Remembers your mistakes.** See which mistakes you repeat and a habit to fix each one. Before a problem with the same trap, it warns you.
+- **Brings problems back.** The more help you needed, the sooner a problem returns for review. Old hints are hidden, so it is a real test.
+- **Hints that build up.** Open one at a time: a question first, then the idea, then the steps. "Go deeper" explains any hint further.
+- **Check my code.** Get a nudge about your own mistake, with the line or an input to try. It never writes the fix.
+- **Solution as a last resort**, in the language you are using.
+- **Stays out of the way.** A small card you can drag or shrink. It keeps your hints when you switch tabs or refresh.
 
 ## Installation
 
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/Sushanthimself/leetcodehints.git
-   ```
-2. Open **`chrome://extensions`** in Chrome
-3. Enable **Developer mode** (toggle in the top-right corner)
-4. Click **Load unpacked**
-5. Select the `leetcodehints` folder
+1. Download or clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the **`extension`** folder.
+4. Open any LeetCode problem and click **Hints** in the corner, or press `Ctrl+B` (`Cmd+B` on Mac).
 
-The extension icon will appear in your toolbar.
-
-## Usage
-
-1. Navigate to any LeetCode problem page (e.g. [Two Sum](https://leetcode.com/problems/two-sum/))
-2. **Click the extension icon** in the toolbar — a translucent overlay appears
-3. Click **"Next Hint"** to reveal hints one at a time
-4. Click **"Show Code"** to jump directly to the code snippet
-5. **Drag** the panel by its header to reposition it
-6. Click the **✕** button or the extension icon again to close
-
-The overlay **automatically resets** when you navigate to a different problem.
-
-## Project Structure
+## How it works
 
 ```
-leetcodehints/
-├── api/
-│   └── hint.js        # Vercel Serverless Function (Gemini + Redis)
-├── manifest.json      # Chrome Extension Manifest V3
-├── background.js      # Service worker — toggles overlay on icon click
-├── content.js         # Content script — DOM scraping, API requests, overlay UI
-├── content.css        # Overlay styles (loaded into Shadow DOM)
-├── vercel.json        # Vercel routing configuration
-├── .env.example       # Example environment variables template
-├── icons/
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
-└── README.md
+extension/   Chrome extension (Manifest V3, plain JavaScript, no build step)
+api/         Vercel functions, one file per endpoint
+lib/         Shared server code
+public/      Landing page, privacy policy, admin page
+test/        Unit tests and a stand-in LeetCode page
+scripts/     Local server, AI quality tests, packaging
 ```
 
-## How It Works
+**One AI call per problem.** The first time anyone opens a problem, Gemini solves it and writes the whole set of hints in one structured reply. The server checks the result (complete, no code, early hints do not name the technique), then stores it in Redis for everyone. Later visitors use no AI at all.
 
-┌──────────────────┐   click icon   ┌──────────────────┐   message    ┌──────────────────┐
-│   Chrome Action  │ ─────────────▶ │  background.js   │ ──────────▶ │   content.js     │
-│   (toolbar icon) │                │  (service worker) │             │  (in-page script) │
-└──────────────────┘                └──────────────────┘             └──────┬───────────┘
-                                                                            │
-                                                               ┌────────────┴────────────┐
-                                                               │                         │
-                                                           Scrapes DOM            Injects overlay
-                                                           (title, desc,          (Shadow DOM with
-                                                            difficulty)            glassmorphism UI)
-                                                               │                         │
-                                                               └────────┬────────────────┘
-                                                                        │
-                                                                  Makes POST request
-                                                                        │
-                                                                        ▼
-                                                               ┌──────────────────┐
-                                                               │  Vercel Backend  │
-                                                               │   (/api/hint)    │
-                                                               └────────┬─────────┘
-                                                                        │
-                                                      ┌─────────────────┴─────────────────┐
-                                                      │                                   │
-                                            Check Cache (Redis)                   Miss? Call Gemini
-                                             [Upstash Redis]                     [Gemini 2.5 Flash]
-                                                      │                                   │
-                                                      └─────────────────┬─────────────────┘
-                                                                        ▼
-                                                                 Returns Hint
+**The memory stays on the device.** Each code check is sorted into one of 16 mistake types, so the same slip can be counted across different problems. A mistake seen in two of the last ten checked problems becomes a pattern. If a label is wrong, "That's not it" removes it. The logic is in [`extension/src/memory.js`](extension/src/memory.js).
 
-- **Gemini 2.5 Flash API** — generates tailored step-wise hints dynamically based on the problem title, description, and difficulty.
-- **Upstash Redis Caching** — caches hints to ensure near-instant response times for subsequent requests of the same hint levels.
-- **Shadow DOM** — the overlay UI is encapsulated so it never leaks styles into or absorbs styles from LeetCode.
-- **SPA detection** — intercepts `pushState`/`replaceState` and polls for URL changes to handle LeetCode's client-side navigation.
+| Help needed to solve it | Comes back after |
+|---|---|
+| Opened the solution | 2 days |
+| 3 or more hints | 3 days |
+| 1 or 2 hints | 7 days |
+| None | 21 days, or double the last gap when solved again, up to 180 |
 
-## Tech Stack
+**The cache cannot be poisoned.** Each entry is filed under a hash of everything that went into the prompt, so altered input only ever affects the person who sent it.
 
-- **Manifest V3** — Chrome's latest extension platform
-- **Vanilla JS** — no frameworks, no build step
-- **Shadow DOM** — style isolation
-- **CSS Glassmorphism** — `backdrop-filter: blur()` with translucent backgrounds
+**Limits without accounts.** The server gives each install a random signed ID. Daily limits apply per install and per network, with an overall daily ceiling on AI calls.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/register` | Creates an anonymous install ID |
+| `POST /api/pack` | All hints for a problem |
+| `POST /api/check` | Reviews the user's code |
+| `POST /api/solution` | Solution in one language |
+| `POST /api/event` | Usage counts and the "live now" signal |
+| `GET /api/stats` | Public totals and README badges |
+| `GET /api/admin` | Per-install activity, password protected |
+| `POST /api/hint` | Old endpoint for extension versions up to 2.x |
+
+## Running it
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Fill in `.env`, then:
+
+| Command | What it does |
+|---|---|
+| `npm test` | Unit tests. No network or keys needed |
+| `npm run dev` | Site and API on `localhost:3210`, with data kept in memory |
+| `npm run check:redis` | Confirms your Redis database works, then cleans up after itself |
+| `npm run eval:packs` | Writes hints for 10 problems with the real AI and reports faults |
+| `npm run eval:mistakes` | Measures whether code checks name the right mistake |
+| `npm run package` | Builds the Chrome Web Store zip in `dist/` |
+
+With `npm run dev` running, open `http://localhost:3210/problems/two-sum/?scenario=normal` to see the card on a stand-in page. Other scenarios: `slow`, `error`, `limit`, `correct`, `long`. Add `&light` for the light theme.
+
+## Privacy
+
+Your code is sent only when you press **Check my code**, and it is not stored. Your mistake history and review dates never leave your device. There are no accounts, names or emails. See the [privacy policy](https://leetcodehints.vercel.app/privacy).
 
 ## License
 
-MIT
+MIT. Not affiliated with LeetCode.

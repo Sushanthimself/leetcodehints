@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeetCode Hints: a coach that remembers how you get stuck</title>
+<meta name="description" content="A free Chrome extension for LeetCode that gives step-by-step hints, checks your own code, and remembers the mistakes you repeat.">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span>LeetCode Hints</span><a href="https://github.com/Sushanthimself/leetcodehints">GitHub</a></div>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>A LeetCode coach that remembers how you get stuck</h1>
+        <p class="soft">Get a hint, or a nudge about your own mistake, without seeing the answer. It keeps track of the mistakes you repeat and warns you before the next problem with the same trap.</p>
+        <a class="button" href="https://github.com/Sushanthimself/leetcodehints#installation">Install for Chrome</a>
+        <p class="soft" style="font-size:14px">Free. No account needed.</p>
+      </div>
+      <div class="demo" role="img" aria-label="Example of the hint card on Two Sum: a warning about a repeated mistake, one hint, and a code check that points to line 5.">
+        <header>Two Sum <span>Easy</span></header>
+        <div class="in">
+          <div class="result plain"><p><strong>Watch for: update order.</strong> It caught you in 3 of your last 8 checked problems, and it is a common trap here too.</p></div>
+          <div class="step"><small>1</small><div><small>Nudge</small><p>For each number, what exact partner would complete the target?</p></div></div>
+          <div class="result"><b>Something is off</b><small>Update order, line 5</small><p>Trace target 6 with [3, 2, 4]. Which position does the first 3 pair with?</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" id="stats" aria-label="Usage" hidden><dl class="tiles" id="tiles"></dl></section>
+
+    <section class="points">
+      <div><h3>Remembers your mistakes</h3><p class="soft">After three checked problems you see the mistakes you repeat, with a habit to fix each one. The more help a problem took, the sooner it comes back for review.</p></div>
+      <div><h3>Hints that build up</h3><p class="soft">The first hints ask a question. Later ones name the technique, then the steps. You choose when to stop.</p></div>
+      <div><h3>Checks your code</h3><p class="soft">It points to a line or an input to try, and never writes the fix for you. Works with Python, Java, C++, JavaScript and more.</p></div>
+      <div><h3>Keeps to itself</h3><p class="soft">Your mistakes and review dates stay on your device. Your code is sent only when you press the button, and it is not stored. No login.</p></div>
+    </section>
+  </main>
+
+  <footer><a href="/privacy">Privacy policy</a><span>Not affiliated with LeetCode.</span></footer>
+</div>
+<script>
+  const TILES = [["live", "Using it right now", "live"], ["users", "Users so far"], ["weekly", "Active this week"], ["hints", "Hints opened"], ["checks", "Code checks"]];
+  async function refresh() {
+    try {
+      const stats = await (await fetch("/api/stats")).json();
+      const shown = TILES.filter(([key]) => stats[key] > 0);
+      document.getElementById("tiles").replaceChildren(...shown.map(([key, label, className]) => {
+        const tile = document.createElement("div");
+        if (className) tile.className = className;
+        const [dt, dd] = [document.createElement("dt"), document.createElement("dd")];
+        dt.textContent = label;
+        dd.textContent = stats[key].toLocaleString();
+        tile.append(dt, dd);
+        return tile;
+      }));
+      document.getElementById("stats").hidden = !shown.length;
+    } catch {
+      // The page works without numbers.
+    }
+  }
+  refresh();
+  setInterval(() => document.hidden || refresh(), 60000);
+</script>
+</body>
+</html>

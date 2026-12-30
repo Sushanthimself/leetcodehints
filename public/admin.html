@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Usage: LeetCode Hints</title>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main class="wrap admin">
+  <h1>Usage</h1>
+  <form id="login">
+    <label for="password">Admin password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="button" style="justify-self:start">Show usage</button>
+    <p class="error" id="error" role="alert" hidden></p>
+  </form>
+  <div id="content" hidden style="display:grid;gap:32px">
+    <dl class="tiles" id="tiles"></dl>
+    <section>
+      <h2>People</h2>
+      <p class="soft">One row per install that has opened a hint, most recent first. They are anonymous, so there are no names. Your own installs are left out.</p>
+      <div class="table"><table id="users"></table></div>
+    </section>
+    <section>
+      <h2>Who came back</h2>
+      <p class="soft">People who joined each week, and how many used it again 7 to 13 days after they started.</p>
+      <div class="table"><table id="cohorts"></table></div>
+    </section>
+    <section>
+      <h2>All counters</h2>
+      <div class="table"><table id="totals"></table></div>
+    </section>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+  const percent = (value) => (value === null ? "Not enough data" : `${value}%`);
+
+  function ago(time) {
+    if (!time) return "Unknown";
+    const minutes = Math.max(0, Math.round((Date.now() - time) / 60000));
+    if (minutes < 5) return "Now";
+    if (minutes < 60) return `${minutes} min ago`;
+    if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`;
+    return new Date(time).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function table(id, head, rows, empty) {
+    const header = document.createElement("tr");
+    header.append(...head.map((text) => Object.assign(make("th", text), { scope: "col" })));
+    const body = rows.map((row) => {
+      const tr = document.createElement("tr");
+      tr.append(...row.map((cell) => make("td", String(cell))));
+      return tr;
+    });
+    if (!rows.length) {
+      const tr = document.createElement("tr");
+      tr.append(Object.assign(make("td", empty), { colSpan: head.length }));
+      body.push(tr);
+    }
+    $(id).replaceChildren(header, ...body);
+  }
+
+  function show(data) {
+    const s = data.stats;
+    const tiles = [["Live now", s.live], ["Total users", s.users], ["Active today", s.daily], ["Active this week", s.weekly], ["Hints opened", s.hints], ["Code checks", s.checks], ["Problems solved", s.solved], ["Answered from cache", percent(s.cacheHitRate)], ["Mistake labels accepted", percent(s.labelsAccepted)], ["Fewer hints on a re-solve", percent(s.fewerHintsOnResolve)]];
+    $("tiles").replaceChildren(...tiles.map(([label, value]) => {
+      const tile = document.createElement("div");
+      if (label === "Live now") tile.className = "live";
+      tile.append(make("dt", label), make("dd", value.toLocaleString()));
+      return tile;
+    }));
+    document.querySelectorAll("#tiles dd").forEach((dd) => dd.textContent === "Not enough data" && (dd.style.fontSize = "16px"));
+    table("users", ["ID", "Last active", "First seen", "Problems", "Hints", "Checks", "Solved"], data.users.map((u) => [u.id, ago(u.lastSeen), ago(u.firstSeen), u.problems, u.hints, u.checks, u.solved]), "Nobody has opened a hint yet.");
+    table("cohorts", ["Week of", "Joined", "Came back", "Rate"], data.cohorts.map((c) => [c.weekOf, c.joined, c.returned, c.joined ? `${Math.round((c.returned / c.joined) * 100)}%` : ""]), "This fills in once people join.");
+    table("totals", ["Counter", "Total"], Object.entries(data.totals).sort(), "Nothing counted yet.");
+    $("login").hidden = true;
+    $("content").hidden = false;
+  }
+
+  async function load(password) {
+    const res = await fetch("/api/admin", { headers: { Authorization: `Bearer ${password}` } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    sessionStorage.setItem("admin", password); // Cleared when this tab closes.
+    show(data);
+  }
+
+  $("login").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    $("error").hidden = true;
+    try {
+      await load($("password").value);
+    } catch (err) {
+      $("error").textContent = err.message;
+      $("error").hidden = false;
+    }
+  });
+
+  const remembered = sessionStorage.getItem("admin");
+  if (remembered) load(remembered).catch(() => sessionStorage.removeItem("admin"));
+  setInterval(() => !document.hidden && sessionStorage.getItem("admin") && load(sessionStorage.getItem("admin")).catch(() => {}), 60000);
+</script>
+</body>
+</html>
