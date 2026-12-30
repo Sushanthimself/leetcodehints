@@ -39,7 +39,7 @@ function cacheKey(problemTitle, hintNumber, language = "Python", isDeeper = fals
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
-  const lang = language.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const lang = encodeURIComponent(language.toLowerCase());
   const prefix = isDeeper ? "deeper" : "hint";
   return `${prefix}:${slug}:${lang}:${hintNumber}`;
 }

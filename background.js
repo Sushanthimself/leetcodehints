@@ -37,3 +37,30 @@ chrome.action.onClicked.addListener(async (tab) => {
     }
   }
 });
+
+// Proxy API requests from content script to bypass page CSP
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "fetchHint") {
+    const API_URL = "https://leetcodehints.vercel.app/api/hint";
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request.body),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `API returned ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        sendResponse({ data });
+      })
+      .catch((err) => {
+        sendResponse({ error: err.message });
+      });
+    return true; // Keep message channel open for async response
+  }
+});
+

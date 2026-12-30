@@ -14,9 +14,23 @@
 (() => {
   "use strict";
 
-  // Prevent double-injection
-  if (window.__leetcodeHintsInjected) return;
+  // Prevent double-injection (allowing reinjection if extension context is invalidated/reloaded)
+  try {
+    if (window.__leetcodeHintsInjected && chrome.runtime?.id) return;
+  } catch (e) {
+    // Context is invalidated, proceed with reinjection
+  }
   window.__leetcodeHintsInjected = true;
+
+  // Clean up any existing overlay from a previous injection (e.g. after extension reload)
+  try {
+    const existingHost = document.getElementById("leetcode-hints-host");
+    if (existingHost) {
+      existingHost.remove();
+    }
+  } catch (e) {
+    console.warn("LeetCode Hints: Failed to remove old overlay host", e);
+  }
 
   // ═══════════════════════════════════════════════════════════════
   // API CONFIGURATION
@@ -62,25 +76,26 @@
       })),
     };
 
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+    // Proxy the fetch through background.js to bypass LeetCode's page CSP
+    const response = await new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ action: "fetchHint", body }, (res) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+        } else if (res.error) {
+          reject(new Error(res.error));
+        } else {
+          resolve(res.data);
+        }
+      });
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || `API returned ${res.status}`);
-    }
-
-    const data = await res.json();
     const label = isCodeRequest ? "Solution" : getHintLabel(hintNumber);
 
     return {
       level: hintNumber,
       type: isCodeRequest ? "code" : "text",
       label,
-      content: data.hint,
+      content: response.hint,
     };
   }
 
@@ -291,16 +306,20 @@
   function setupDragging() {
     const handle = shadowRoot.querySelector("#lch-drag-handle");
     let isDragging = false;
-    let offsetX = 0;
     let offsetY = 0;
 
     handle.addEventListener("mousedown", (e) => {
-      // Don't drag if clicking the close button
-      if (e.target.closest(".lch-toolbar__close")) return;
+      // Don't drag if clicking interactive elements inside the toolbar
+      if (
+        e.target.closest(".lch-toolbar__close") ||
+        e.target.closest(".lch-tbtn") ||
+        e.target.closest(".lch-select")
+      ) {
+        return;
+      }
 
       isDragging = true;
       const rect = overlayEl.getBoundingClientRect();
-      offsetX = e.clientX - rect.left;
       offsetY = e.clientY - rect.top;
 
       overlayEl.style.transition = "none";
@@ -310,18 +329,13 @@
     document.addEventListener("mousemove", (e) => {
       if (!isDragging) return;
 
-      let newX = e.clientX - offsetX;
       let newY = e.clientY - offsetY;
 
       // Clamp within viewport
-      const w = overlayEl.offsetWidth;
       const h = overlayEl.offsetHeight;
-      newX = Math.max(0, Math.min(window.innerWidth - w, newX));
       newY = Math.max(0, Math.min(window.innerHeight - h, newY));
 
-      overlayEl.style.left = newX + "px";
       overlayEl.style.top = newY + "px";
-      overlayEl.style.right = "auto";
     });
 
     document.addEventListener("mouseup", () => {
@@ -348,6 +362,10 @@
     });
 
     // Language selector
+    langSelect.addEventListener("mousedown", (e) => {
+      e.stopPropagation();
+    });
+    
     langSelect.addEventListener("change", (e) => {
       selectedLanguage = e.target.value;
     });
@@ -659,12 +677,21 @@
     nextHintBtn.disabled = true;
     showCodeBtn.disabled = true;
 
-    // Small delay to let DOM settle
-    await new Promise((r) => setTimeout(r, 300));
+    let title = null;
+    let difficulty = null;
+    let description = null;
 
-    const title = getProblemTitle();
-    const difficulty = getProblemDifficulty();
-    const description = getProblemDescription();
+    // Retry up to 10 times (every 500ms) to wait for SPA rendering
+    for (let i = 0; i < 10; i++) {
+      title = getProblemTitle();
+      difficulty = getProblemDifficulty();
+      description = getProblemDescription();
+
+      if (title && description) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
 
     if (title || description) {
       problemData = {
@@ -690,8 +717,18 @@
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // MESSAGE LISTENER
+  // KEYBOARD SHORTCUT & MESSAGE LISTENER
   // ═══════════════════════════════════════════════════════════════
+
+  // Keyboard shortcut listener (Cmd+B on Mac, Ctrl+B on others)
+  window.addEventListener("keydown", (e) => {
+    const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+    const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+    if (isCmdOrCtrl && e.key.toLowerCase() === "b") {
+      e.preventDefault();
+      toggleOverlay();
+    }
+  });
 
   chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
     if (request.action === "toggleOverlay") {
