@@ -1,9 +1,11 @@
 {
   "manifest_version": 3,
   "name": "LeetCode Hints",
-  "version": "2.0.0",
-  "description": "Get smart, step-wise hints for LeetCode problems without spoiling the solution.",
-  "permissions": ["activeTab", "scripting"],
+  "version": "3.0.0",
+  "description": "A LeetCode coach that remembers how you get stuck. Step-by-step hints, code checks and reviews.",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage"],
+  "host_permissions": ["https://leetcodehints.vercel.app/*"],
   "background": {
     "service_worker": "background.js"
   },
@@ -13,10 +15,11 @@
         "default": "Ctrl+B",
         "mac": "Command+B"
       },
-      "description": "Toggle LeetCode Hints overlay"
+      "description": "Show or hide hints"
     }
   },
   "action": {
+    "default_title": "Show or hide hints",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -31,13 +34,19 @@
   "content_scripts": [
     {
       "matches": ["https://leetcode.com/problems/*"],
-      "js": ["content.js"],
+      "js": ["src/page-bridge.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://leetcode.com/problems/*"],
+      "js": ["src/page-data.js", "src/api.js", "src/memory.js", "src/render.js", "src/card.js", "src/main.js"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["content.css"],
+      "resources": ["card.css"],
       "matches": ["https://leetcode.com/*"]
     }
   ]

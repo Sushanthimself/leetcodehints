@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  A stand-in for a LeetCode problem page. Run "npm run dev" and open
+  http://localhost:3210/problems/two-sum/?scenario=normal
+  Scenarios: normal, slow, error, limit, correct, long. Add &light for the light theme.
+-->
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Two Sum - test page</title>
+<style>
+  body { margin: 0; font: 14px/1.6 system-ui; background: #0a0a0a; color: #f4f4f5; height: 100vh; display: grid; grid-template-rows: 48px 1fr; }
+  html:not(.dark) body { background: #f0f0f0; color: #18181b; }
+  nav { display: flex; gap: 8px; align-items: center; justify-content: center; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 8px 8px; }
+  main > div { background: #262626; border-radius: 8px; padding: 16px; }
+  html:not(.dark) main > div { background: #fff; }
+  textarea { width: 100%; height: 300px; font: 13px/1.6 ui-monospace, monospace; background: transparent; color: inherit; border: 1px solid #555; }
+</style>
+</head>
+<body>
+<nav>
+  <button>Run</button><button data-e2e-locator="console-submit-button" id="submit">Submit</button>
+  <button id="tab">Solutions tab</button><button id="other">Next problem</button>
+  <span data-e2e-locator="submission-result" id="result"></span>
+</nav>
+<main>
+  <div>
+    <a href="/problems/two-sum/" id="heading">1. Two Sum</a> <span class="difficulty" id="difficulty">Easy</span>
+    <div data-track-load="description_content" id="statement">Given an array of integers nums and an integer target, return the indices of the two numbers that add up to target.</div>
+  </div>
+  <div><textarea id="editor" aria-label="Editor">class Solution:
+    def twoSum(self, nums, target):
+        seen = {}
+        for i, n in enumerate(nums):
+            seen[n] = i
+            if target - n in seen:
+                return [seen[target - n], i]</textarea></div>
+</main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const scenario = params.get("scenario") || "normal";
+  if (params.has("light")) document.documentElement.classList.remove("dark");
+  if (params.has("clear")) localStorage.clear();
+
+  const starter = "class Solution:\n    def twoSum(self, nums, target):\n        ";
+  const next = document.createElement("script");
+  next.type = "application/json";
+  next.id = "__NEXT_DATA__";
+  next.textContent = JSON.stringify({ props: { pageProps: { dehydratedState: { queries: [{ state: { data: { question: { title: "Two Sum", titleSlug: "two-sum", difficulty: "Easy", content: "<p>Given an array of integers, return indices of the two numbers that add up to target.</p>", topicTags: [{ name: "Array" }], codeSnippets: [{ langSlug: "python3", code: starter }] } } } }] } } } });
+  document.body.append(next);
+  const model = { getValue: () => document.getElementById("editor").value, getLanguageId: () => "python" };
+  window.monaco = { editor: { getEditors: () => [{ getModel: () => model }], getModels: () => [model] } };
+
+  const long = scenario === "long" ? " This hint goes on for a while so we can see how a longer explanation wraps and scrolls inside the card, including `inline_code_that_is_quite_long`." : "";
+  const step = (stage, text, deeper) => ({ stage, text: text + long, deeper: deeper + long });
+  const PACK = { hash: "0123456789abcdef", pattern: "Hash map lookup", complexity: { time: "O(n)", space: "O(n)" }, edgeCases: ["two equal numbers"], mistakeTypes: ["update_order"], hints: [
+    step("nudge", "For each number, what exact partner would complete the target?", "With target 9, the number 2 is waiting for one specific value."),
+    step("nudge", "A slow version searches the rest of the list every time. What could you remember to avoid that?", "Picture walking through the list once with a notebook."),
+    step("approach", "Use a hash map from value to position, so looking up a partner takes constant time.", "Each lookup in `seen` costs the same however long the list is."),
+    step("strategy", "Walk left to right. For each number, look for its partner among the numbers already passed.", "Only store numbers you have finished with."),
+    step("detail", "The order of checking and storing matters when a number is exactly half the target.", "Try target 6 with a single 3 and trace each line."),
+  ] };
+  const CHECKS = {
+    correct: { status: "looks_correct", mistakeType: null, mistakeLabel: null, line: null, nudge: "This handles every case I tried and runs in O(n) time." },
+    normal: { status: "bug", mistakeType: "update_order", mistakeLabel: "Update order", mistakeTip: "For each line in the loop, ask whether it needs the old value or the new one.", line: 5, nudge: "Trace target 6 with `[3, 2, 4]`. Which position does the first 3 pair with?" },
+  };
+  window.sent = [];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function answer({ path, body }) {
+    window.sent.push({ path, body });
+    if (path === "event") return { ok: true, data: {} };
+    await wait(scenario === "slow" ? 5000 : 250);
+    if (scenario === "error" && !window.recovered) { window.recovered = true; return { ok: false, code: "offline", message: "We could not reach the server. Check your connection and try again." }; }
+    if (path === "pack") return { ok: true, data: { pack: PACK, cached: true, checksLeft: scenario === "limit" ? 0 : 10 } };
+    if (path === "solution") return { ok: true, data: { code: "class Solution:\n    def twoSum(self, nums, target):\n        seen = {}\n        for i, n in enumerate(nums):\n            if target - n in seen:  # check before storing\n                return [seen[target - n], i]\n            seen[n] = i" } };
+    if (scenario === "limit") return { ok: false, code: "limit_check", message: "You have used all 10 code checks for today.", resetsInSeconds: 3600 };
+    return { ok: true, data: { ...(CHECKS[scenario] || CHECKS.normal), checksLeft: 9 } };
+  }
+  const listeners = [];
+  window.chrome = {
+    runtime: { getURL: (path) => `/extension/${path}`, sendMessage: answer, onMessage: { addListener: (f) => listeners.push(f) } },
+    storage: { local: {
+      get: async (keys) => Object.fromEntries((keys === null ? Object.keys(localStorage) : [keys].flat()).filter((key) => key in localStorage).map((key) => [key, JSON.parse(localStorage[key])])),
+      set: async (values) => Object.entries(values).forEach(([key, value]) => (localStorage[key] = JSON.stringify(value))),
+      remove: async (key) => localStorage.removeItem(key),
+    } },
+  };
+  window.toggleCard = () => listeners.forEach((f) => f({ type: "toggle" }));
+
+  document.getElementById("tab").onclick = () => history.pushState({}, "", "/problems/two-sum/solutions/" + location.search);
+  document.getElementById("submit").onclick = () => {
+    const result = document.getElementById("result");
+    setTimeout(() => (result.textContent = "Judging"), 300); // An older result stays on screen until then.
+    setTimeout(() => (result.textContent = params.get("result") || "Accepted"), 1200);
+  };
+  document.getElementById("other").onclick = () => {
+    history.pushState({}, "", "/problems/valid-parentheses/" + location.search);
+    setTimeout(() => { // LeetCode redraws after the address has changed.
+      const heading = document.getElementById("heading");
+      heading.href = "/problems/valid-parentheses/";
+      heading.textContent = "20. Valid Parentheses";
+      document.getElementById("statement").textContent = "Decide whether brackets close in the right order, for 1 < n and n > 0.";
+    }, 1200);
+  };
+</script>
+<script src="/extension/src/page-bridge.js"></script>
+<script src="/extension/src/page-data.js"></script>
+<script src="/extension/src/api.js"></script>
+<script src="/extension/src/memory.js"></script>
+<script src="/extension/src/render.js"></script>
+<script src="/extension/src/card.js"></script>
+<script src="/extension/src/main.js"></script>
+</body>
+</html>
