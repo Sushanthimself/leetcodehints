@@ -1,10 +1,15 @@
 {
   "name": "leetcodehints",
-  "version": "1.0.0",
-  "description": "A Chrome extension that gives you **step-wise, progressive hints** for LeetCode problems — without spoiling the solution.",
-  "main": "background.js",
+  "version": "3.0.0",
+  "description": "A Chrome extension that gives step-by-step hints for LeetCode problems without spoiling the solution.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test 'test/*.test.mjs'",
+    "dev": "USE_MEMORY_STORE=1 INSTALL_SECRET=local-development-secret-not-for-production ADMIN_TOKEN=local-admin-password node --env-file=.env scripts/dev-server.mjs",
+    "dev:redis": "KEY_PREFIX=dev: INSTALL_SECRET=local-development-secret-not-for-production ADMIN_TOKEN=local-admin-password node --env-file=.env scripts/dev-server.mjs",
+    "eval:packs": "node --env-file=.env scripts/eval-packs.mjs",
+    "eval:mistakes": "node --env-file=.env scripts/eval-mistakes.mjs",
+    "check:redis": "node --env-file=.env scripts/check-redis.mjs",
+    "package": "node scripts/package.mjs"
   },
   "repository": {
     "type": "git",
@@ -12,7 +17,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/Sushanthimself/leetcodehints/issues"
@@ -20,5 +25,6 @@
   "homepage": "https://github.com/Sushanthimself/leetcodehints#readme",
   "dependencies": {
     "@upstash/redis": "^1.38.0"
-  }
+  },
+  "private": true
 }
