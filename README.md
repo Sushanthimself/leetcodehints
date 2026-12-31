@@ -86,7 +86,7 @@ With `npm run dev` running, open `http://localhost:3210/problems/two-sum/?scenar
 
 ## Privacy
 
-Your code is sent only when you press **Check my code**, and it is not stored. Your mistake history and review dates never leave your device. There are no accounts, names or emails. "Delete history" in the card also deletes your activity counts from the server. See the [privacy policy](https://leetcodehints.vercel.app/privacy).
+Your code is sent only when you press **Check my code**, and we do not store it. Google's Gemini reads it for the review, and on the free tier Google may use it to improve its products, so do not check private code. Your mistake history and review dates never leave your device. There are no accounts, names or emails. "Delete history" in the card also deletes your activity counts from the server. See the [privacy policy](https://leetcodehints.vercel.app/privacy).
 
 ## Security
 

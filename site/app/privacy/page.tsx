@@ -28,7 +28,7 @@ export default function Privacy() {
 
           <h2>What is kept</h2>
           <ul>
-            <li><strong>Your code is not stored.</strong> We keep the short review for 24 hours, filed under a fingerprint of the code that cannot be turned back into it, so checking the same code again is instant.</li>
+            <li><strong>We do not store your code.</strong> We keep the short review for 24 hours, filed under a fingerprint of the code that cannot be turned back into it, so checking the same code again is instant.</li>
             <li><strong>Hints and solutions</strong> are stored and shared with everyone who opens the same problem. They contain nothing about you.</li>
             <li><strong>A random ID for your install</strong>, with its activity counts and the times it was first and last active. We use it to apply daily limits and to count users. It is not linked to your name, email or LeetCode account, and we do not ask for them.</li>
             <li><strong>Your IP address is not stored.</strong> We keep a scrambled form of it for up to 24 hours, to stop abuse.</li>
@@ -37,7 +37,7 @@ export default function Privacy() {
 
           <h2>Who else handles it</h2>
           <ul>
-            <li><strong>Google Gemini</strong> receives the problem and, for a code check, your code, so it can write the reply.</li>
+            <li><strong>Google Gemini</strong> receives the problem and, for a code check, your code, so it can write the reply. We use Google&apos;s free tier, where Google may use what it receives to improve its products, and its human reviewers may read it. Do not check code that is private or belongs to your employer.</li>
             <li><strong>Vercel</strong> runs our server and <strong>Upstash</strong> hosts our database. Vercel keeps standard request logs, which can include IP addresses, for a limited time.</li>
           </ul>
           <p>We do not sell data, show ads, or share data with anyone else.</p>

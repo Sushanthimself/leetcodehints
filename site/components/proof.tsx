@@ -4,7 +4,7 @@ import { LiveNumbers } from "./live-numbers";
 import { Reveal, Title } from "./reveal";
 
 const CLAIMS = [
-  { claim: "Your code is reviewed, then dropped", detail: "Google’s Gemini reads it to write the review. We keep only that short review, for 24 hours.", file: "api/check.mjs" },
+  { claim: "We don’t store your code", detail: "Google’s Gemini reads it to write the review, and Google may use it to improve its products. We keep only the short review, for 24 hours.", file: "api/check.mjs" },
   { claim: "Your mistakes stay on your device", detail: "The history lives in your browser. We never see it.", file: "extension/src/memory.js" },
   { claim: "Hints are checked before anyone sees them", detail: "If they contain code or give the technique away early, they are written again.", file: "lib/packs.mjs" },
   { claim: "No account, no name, no email", detail: "Each install gets a random ID, and we count what it uses. Nothing ties it to you.", file: "api/register.mjs" },

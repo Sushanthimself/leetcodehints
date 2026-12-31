@@ -86,10 +86,10 @@ LCH.createCard = (actions) => {
         h("p", {}, "Open one hint at a time, or check your own code for a nudge. The more you use it, the better it knows where you slip."),
         h("h3", {}, "What gets sent"),
         h("ul", {},
-          h("li", {}, "The problem you have open, so we can find its hints."),
-          h("li", {}, "The code in your editor, only when you press Check my code. It goes to our server and Google's Gemini AI for review, and we do not store it."),
+          h("li", {}, "The problem you have open."),
+          h("li", {}, "Your code, only when you press Check my code. We do not store it. Google's Gemini AI reviews it, and Google may use it to improve its products, so do not check private code."),
           h("li", {}, "Anonymous counts, such as hints opened and whether the card is in use. No name, email or LeetCode account.")),
-        h("p", {}, "Your mistakes and review dates are remembered on this device only."),
+        h("p", {}, "Your mistakes and review dates stay on this device."),
         h("p", { class: "muted" }, "Hints are written by AI and can be wrong. ", h("a", { href: "https://leetcodehints.vercel.app/privacy", target: "_blank", rel: "noreferrer" }, "Privacy policy"))),
       h("div", { class: "footer" }, button("Start using hints", actions.accept, { class: "primary" })),
     ];

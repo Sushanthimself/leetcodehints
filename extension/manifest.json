@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetCode Hints",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "A LeetCode coach that remembers how you get stuck. Step-by-step hints, code checks and reviews.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
