@@ -1,5 +1,7 @@
+/* Motion adapted from the Subframe Motion Library and the projects it credits. See NOTICES.txt. */
 :host {
   all: initial;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --bg: #ffffff;
   --raised: #f4f4f5;
   --line: #e4e4e7;
@@ -74,9 +76,10 @@ header {
 .spacer { flex: 1; }
 
 nav { display: flex; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--line); }
-button.tab { min-height: 36px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--soft); }
+button.tab { position: relative; min-height: 38px; padding: 0; border: 0; border-radius: 0; color: var(--soft); }
 button.tab:hover { background: none; color: var(--text); }
-button.tab[aria-current] { color: var(--text); border-bottom-color: var(--text); }
+button.tab[aria-current] { color: var(--text); }
+button.tab[aria-current]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--text); transform-origin: 0 50%; }
 
 .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: grid; gap: 12px; align-content: start; }
 .body::-webkit-scrollbar { width: 8px; }
@@ -103,6 +106,9 @@ a { color: inherit; }
 .note { padding: 12px; background: var(--raised); border-radius: 8px; display: grid; gap: 4px; }
 .note .row { margin-top: 4px; flex-wrap: wrap; }
 .note-title { font-weight: 600; }
+.note-title.row { margin-top: 0; gap: 6px; }
+.note-title svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stamp { display: inline-block; padding: 0 6px; line-height: 18px; font-weight: 600; white-space: nowrap; color: var(--warn); border: 1.5px solid currentColor; border-radius: 4px; rotate: -2deg; }
 .note.good .note-title { color: var(--good); }
 .note.warn .note-title { color: var(--warn); }
 .note.error p { color: var(--bad); }
@@ -146,6 +152,7 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--raised); }
+button:not(.link, .tab):active { transform: scale(0.97); }
 button.primary { color: var(--on-strong); background: var(--strong); border-color: var(--strong); }
 button.primary:hover { opacity: 0.88; }
 button:disabled { opacity: 0.5; cursor: default; }
@@ -166,3 +173,34 @@ button.pill:hover { background: var(--raised); }
 @media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
 
 .sr-only { position: fixed; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Motion. Each part moves once, when it is new. --age carries it across a redraw. */
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: transform 100ms ease-out; }
+
+  .open { animation: open 200ms var(--ease) var(--age) backwards; transform-origin: var(--corner, 100% 100%); }
+  .pop { animation: pop 140ms ease-out var(--age) backwards; }
+
+  /* Opens to its natural height: grid rows from 0fr to 1fr. */
+  .grow { display: grid; animation: grow 240ms var(--ease) var(--age) backwards; }
+  .grow > * { min-width: 0; min-height: 0; animation: settle 240ms ease-out var(--age) backwards; }
+
+  .arrive { animation: arrive 240ms var(--ease) var(--age) backwards; }
+  .arrive .stamp { animation: stamp 180ms cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--age) + 160ms) backwards; }
+  .arrive.solved svg path { stroke-dasharray: 1; animation: draw 260ms var(--ease) calc(var(--age) + 120ms) backwards; }
+
+  .bars td.bar span { transform-origin: 0 50%; animation: bar 360ms var(--ease) calc(var(--age) + var(--i) * 40ms) backwards; }
+
+  .shine { color: transparent; background: linear-gradient(90deg, var(--soft) 40%, var(--text) 50%, var(--soft) 60%) 0 0 / 250% 100%; background-clip: text; -webkit-background-clip: text; animation: shine 1600ms linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) { button:not(.link, .tab):active { transform: none; } }
+
+@keyframes open { from { transform: scale(0.96); opacity: 0; } }
+@keyframes pop { from { transform: scale(0.92); opacity: 0; } }
+@keyframes grow { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+@keyframes settle { from { overflow: hidden; opacity: 0; } to { overflow: hidden; opacity: 1; } }
+@keyframes arrive { from { transform: translateY(6px); opacity: 0; } }
+@keyframes stamp { from { transform: scale(1.22); opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes bar { from { transform: scaleX(0); } }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }

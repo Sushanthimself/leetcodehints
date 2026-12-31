@@ -14,6 +14,20 @@ LCH.createCard = (actions) => {
   host.addEventListener("keydown", (e) => e.stopPropagation());
   host.addEventListener("keyup", (e) => e.stopPropagation());
 
+  // Every change redraws the card from scratch, so motion goes only on parts that are new.
+  // If a redraw lands halfway through, the motion carries on from where it was.
+  const MOTION_MS = 500;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let shownBefore = new Map(); // What the last draw showed, and when each part first appeared.
+  let showing = new Map();
+
+  function fresh(key, name, animate) {
+    const started = shownBefore.get(key) ?? (animate ? performance.now() : -Infinity);
+    showing.set(key, started);
+    const age = performance.now() - started;
+    return age < MOTION_MS ? { class: name, style: `--age:${-Math.round(age)}ms` } : { class: "" };
+  }
+
   let position = null; // { x, y } once moved by the user, otherwise the default corner.
   let drag = null;
 
@@ -24,6 +38,8 @@ LCH.createCard = (actions) => {
     const maxY = Math.max(TOP_BAR, clientHeight - ht - MARGIN);
     const x = position ? Math.min(maxX, Math.max(MARGIN, position.x)) : maxX;
     const y = position ? Math.min(maxY, Math.max(TOP_BAR, position.y)) : Math.max(TOP_BAR, clientHeight - ht - 64);
+    // The card grows out of the corner where the button was.
+    shell.style.setProperty("--corner", `${x + w / 2 > clientWidth / 2 ? "100%" : "0%"} ${y + ht / 2 > clientHeight / 2 ? "100%" : "0%"}`);
     shell.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 
@@ -89,17 +105,17 @@ LCH.createCard = (actions) => {
       h("button", { type: "button", class: `icon${rated === up ? " on" : ""}`, "data-key": `rate-${i}-${up}`, "aria-pressed": String(rated === up), "aria-label": up ? "This hint helped" : "This hint did not help", title: up ? "This hint helped" : "This hint did not help", onclick: () => actions.rate(i, up) }, icon(up ? "up" : "down"));
     return h("li", { class: "step", "data-step": i },
       h("span", { class: "num" }, String(i + 1)),
-      h("div", {},
+      h("div", fresh(`hint-${i}`, "grow", shownBefore.has("hints")), h("div", {},
         h("div", { class: "stage" }, STAGE[hint.stage]),
         h("p", {}, rich(hint.text)),
-        open && h("p", { class: "deeper" }, rich(hint.deeper)),
-        h("div", { class: "row tools" }, link(open ? "Show less" : "Go deeper", () => actions.deeper(i), { "data-key": `deeper-${i}`, "aria-expanded": String(open) }), h("span", { class: "spacer" }), rate(true), rate(false))));
+        open && h("div", fresh(`deeper-${i}`, "grow", shownBefore.has(`hint-${i}`)), h("p", { class: "deeper" }, rich(hint.deeper))),
+        h("div", { class: "row tools" }, link(open ? "Show less" : "Go deeper", () => actions.deeper(i), { "data-key": `deeper-${i}`, "aria-expanded": String(open) }), h("span", { class: "spacer" }), rate(true), rate(false)))));
   }
 
   const RESULT = { looks_correct: ["good", "This looks correct"], on_track: ["good", "On the right track"], bug: ["warn", "Something is off"], wrong_approach: ["warn", "Rethink the approach"], not_started: ["plain", "Nothing to check yet"] };
 
   function checkResult(s) {
-    if (s.checking) return h("div", { class: "note", role: "status" }, h("p", {}, "Reading your code…"));
+    if (s.checking) return h("div", { class: "note", role: "status" }, h("p", {}, h("span", { class: "shine" }, "Reading your code…")));
     if (s.checkError?.code === "limit_check") {
       return h("div", { class: "note" },
         h("p", {}, s.checkError.message, " They reset at midnight UTC. Hints still work."),
@@ -109,8 +125,9 @@ LCH.createCard = (actions) => {
     if (!s.check) return null;
     const [tone, title] = RESULT[s.check.status] || RESULT.bug;
     const { mistakeLabel, line } = s.check;
-    const where = mistakeLabel && line ? `${mistakeLabel}, line ${line}` : mistakeLabel || (line && `Line ${line}`);
-    return h("div", { class: `note ${tone}` },
+    const where = mistakeLabel ? [h("span", { class: "stamp" }, mistakeLabel), line && ` line ${line}`] : line && `Line ${line}`;
+    const arrive = fresh("result", "arrive", shownBefore.has("hints"));
+    return h("div", { ...arrive, class: `note ${tone} ${arrive.class}` },
       h("div", { class: "note-title" }, title),
       where && h("div", { class: "row where" }, h("span", {}, where), s.check.mistakeLabel && link("That's not it", actions.deny, { "data-key": "deny", title: "Wrong mistake type? Leave it out of your patterns." })),
       s.denied && h("div", { class: "where", role: "status" }, "Thanks. This will not count as one of your patterns."),
@@ -133,8 +150,9 @@ LCH.createCard = (actions) => {
 
   function solved(s) {
     if (s.solvedAt) {
-      return h("div", { class: "note good solved" },
-        h("div", { class: "note-title" }, "Solved"),
+      const arrive = fresh("solved", "arrive", shownBefore.has("hints"));
+      return h("div", { ...arrive, class: `note good solved ${arrive.class}` },
+        h("div", { class: "note-title row" }, icon("check"), "Solved"),
         h("p", {}, `You ${lastTime(s.solvedWith)}. We will bring it back on ${day(s.reviewAt)}.`),
         s.canUndo && h("div", { class: "row" }, link("Undo", actions.undoSolved)));
     }
@@ -143,10 +161,11 @@ LCH.createCard = (actions) => {
   }
 
   function solution(s) {
-    if (s.solving) return h("div", { class: "note", role: "status" }, h("p", {}, "Getting the solution…"));
+    if (s.solving) return h("div", { class: "note", role: "status" }, h("p", {}, h("span", { class: "shine" }, "Getting the solution…")));
     if (s.solutionError) return errorBox(s.solutionError, actions.showSolution);
     if (s.solution) {
-      return h("div", { class: "solution" },
+      const arrive = fresh("solution", "arrive", shownBefore.has("hints"));
+      return h("div", { ...arrive, class: `solution ${arrive.class}` },
         h("div", { class: "row" }, h("span", { class: "stage" }, "Solution"), h("span", { class: "muted" }, `${s.pack.complexity.time} time, ${s.pack.complexity.space} space`), h("span", { class: "spacer" }), button(s.copied ? "Copied" : "Copy", actions.copy, { class: "small", "data-key": "copy" })),
         h("pre", { tabindex: "0", "aria-label": "Solution code" }, h("code", {}, s.solution)));
     }
@@ -167,6 +186,7 @@ LCH.createCard = (actions) => {
   function main(s) {
     if (s.packError) return [h("div", { class: "body" }, errorBox(s.packError, s.packError.code === "reload" ? null : actions.load))];
     if (!s.pack) return [loading(s)];
+    showing.set("hints", 0);
     const total = s.pack.hints.length;
     const more = s.shown < total;
     const next = more && button(s.shown === 0 ? "Show first hint" : "Next hint", actions.next, { class: s.shown === 0 ? "primary" : "", "data-key": "next" });
@@ -215,8 +235,8 @@ LCH.createCard = (actions) => {
         !p.reviews.due.length && h("p", { class: "soft" }, p.reviews.next ? ["Nothing today. Next is ", problemLink(p.reviews.next), ` on ${day(p.reviews.next.due)}.`] : "Nothing yet. Problems you solve come back when you are likely to have forgotten them.")),
       p.weeks.length > 0 && h("section", {},
         h("h2", {}, "Hints needed per problem"),
-        h("table", {}, h("tbody", {}, p.weeks.map((w) =>
-          h("tr", {},
+        h("table", fresh("weeks", "bars", shownBefore.has("tabs")), h("tbody", {}, p.weeks.map((w, i) =>
+          h("tr", { style: `--i:${i}` },
             h("th", { scope: "row" }, `Week of ${new Date(w.week).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`),
             h("td", { class: "bar" }, h("span", { style: `width:${Math.max(2, (w.average / most) * 100)}%` })),
             h("td", {}, String(w.average)))))),
@@ -228,13 +248,19 @@ LCH.createCard = (actions) => {
 
   function tabs(s) {
     const due = s.patterns?.reviews.due.length || 0;
-    const tab = (name, label) => button(label, () => actions.tab(name), { class: "tab", "data-key": `tab-${name}`, "aria-current": s.tab === name ? "true" : null });
+    showing.set("tabs", 0);
+    const choose = (name) => (e) => {
+      byPointer = e.detail > 0;
+      actions.tab(name);
+    };
+    const tab = (name, label) => button(label, choose(name), { class: "tab", "data-key": `tab-${name}`, "aria-current": s.tab === name ? "true" : null });
     return h("nav", { "aria-label": "Hints card" }, tab("problem", "This problem"), tab("patterns", due ? `Your patterns, ${due} to review` : "Your patterns"));
   }
 
   function card(s) {
     const difficulty = s.problem?.difficulty;
-    return h("section", { class: "card", role: "complementary", "aria-label": "LeetCode hints" },
+    const open = fresh("card", "open", shownBefore.has("pill") || shownBefore.has("closed"));
+    return h("section", { ...open, class: `card ${open.class}`, role: "complementary", "aria-label": "LeetCode hints" },
       h("header", { "data-drag": true },
         h("div", { class: "title" }, s.problem?.title || "LeetCode Hints"),
         difficulty && difficulty !== "Unknown" && h("span", { class: `level ${difficulty.toLowerCase()}` }, difficulty),
@@ -246,18 +272,37 @@ LCH.createCard = (actions) => {
 
   function pill(s) {
     const progress = s.pack && s.shown ? `Hints ${s.shown}/${s.pack.hints.length}` : "Hints";
-    return h("button", { type: "button", class: "pill", "data-drag": true, "data-key": "pill", "aria-label": "Open hints", onclick: actions.open }, progress);
+    const pop = fresh("pill", "pop", shownBefore.has("card"));
+    return h("button", { ...pop, type: "button", class: `pill ${pop.class}`, "data-drag": true, "data-key": "pill", "aria-label": "Open hints", onclick: actions.open }, progress);
   }
 
   let drawnTab = null;
+  let byPointer = false;
+  let slide = null; // Where the line under the tabs is coming from.
+
+  /** The line under the tabs slides across after a click. From the keyboard it simply moves. */
+  function slideTab(from, changed) {
+    if (changed) slide = from && byPointer && !calm.matches ? { ...from, at: performance.now() } : null;
+    const current = root.querySelector(".tab[aria-current]");
+    const age = slide ? performance.now() - slide.at : Infinity;
+    if (!current || age > 200) return;
+    const start = `translateX(${slide.left - current.offsetLeft}px) scaleX(${slide.width / current.offsetWidth})`;
+    current.animate([{ transform: start }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::after" }).currentTime = age;
+  }
 
   function draw(s) {
+    const tab = root.querySelector(".tab[aria-current]");
+    const from = tab && { left: tab.offsetLeft, width: tab.offsetWidth };
+    const changed = drawnTab !== s.tab;
     const scroll = drawnTab === s.tab ? root.querySelector(".body")?.scrollTop || 0 : 0;
     drawnTab = s.tab;
     const focused = root.activeElement?.dataset?.key;
     host.hidden = s.view === "closed";
     host.dataset.theme = s.dark ? "dark" : "light";
+    if (s.view === "closed") showing.set("closed", 0);
     shell.replaceChildren(...(s.view === "closed" ? [] : [s.view === "card" ? card(s) : pill(s)]));
+    [shownBefore, showing] = [showing, new Map()];
+    slideTab(from, changed);
     const body = root.querySelector(".body");
     if (body) body.scrollTop = scroll;
     if (focused) {
@@ -268,10 +313,9 @@ LCH.createCard = (actions) => {
   }
 
   function reveal(selector) {
-    requestAnimationFrame(() => {
-      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      [...root.querySelectorAll(selector)].at(-1)?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
-    });
+    const go = () => [...root.querySelectorAll(selector)].at(-1)?.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+    requestAnimationFrame(go);
+    if (!calm.matches) setTimeout(go, 280); // New parts reach their full height by then.
   }
 
   document.body.append(host);

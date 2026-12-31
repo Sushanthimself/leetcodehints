@@ -15,6 +15,7 @@ LCH.dom = (() => {
   const ICONS = {
     minimise: "M5 12h14",
     close: "M6 6l12 12M18 6L6 18",
+    check: "M5 13l4.5 4.5L19 7.5",
     up: "M7 11v9H4v-9h3zm0 0l4-7a2 2 0 012 2v3h5a2 2 0 012 2.3l-1.2 6A2 2 0 0116.800 20H7",
     down: "M17 13V4h3v9h-3zm0 0l-4 7a2 2 0 01-2-2v-3H6a2 2 0 01-2-2.300l1.200-6A2 2 0 017.200 4H17",
   };
@@ -25,6 +26,7 @@ LCH.dom = (() => {
     svg.setAttribute("aria-hidden", "true");
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", ICONS[name]);
+    path.setAttribute("pathLength", "1"); // Lets the stylesheet draw a line from 0 to 1.
     svg.append(path);
     return svg;
   }

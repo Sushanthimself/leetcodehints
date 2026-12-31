@@ -85,4 +85,4 @@ Your code is sent only when you press **Check my code**, and it is not stored. Y
 
 ## License
 
-MIT. Not affiliated with LeetCode.
+MIT. Not affiliated with LeetCode. The animations are adapted from the [Subframe Motion Library](https://www.subframe.com/motion); credits are in [`extension/NOTICES.txt`](extension/NOTICES.txt).
