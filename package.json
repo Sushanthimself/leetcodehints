@@ -3,6 +3,8 @@
   "version": "3.0.0",
   "description": "A Chrome extension that gives step-by-step hints for LeetCode problems without spoiling the solution.",
   "scripts": {
+    "build": "npm run build --prefix site",
+    "dev:site": "npm run dev --prefix site",
     "test": "node --test 'test/*.test.mjs'",
     "dev": "USE_MEMORY_STORE=1 INSTALL_SECRET=local-development-secret-not-for-production ADMIN_TOKEN=local-admin-password node --env-file=.env scripts/dev-server.mjs",
     "dev:redis": "KEY_PREFIX=dev: INSTALL_SECRET=local-development-secret-not-for-production ADMIN_TOKEN=local-admin-password node --env-file=.env scripts/dev-server.mjs",

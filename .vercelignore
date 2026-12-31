@@ -1,9 +1,11 @@
 v2.md
 CURSOR_PROMPTS.md
 extension
-test
-scripts
-dist
+/test
+/scripts
+/dist
+site/out
+site/.next
 *.zip
 test.html
 .env

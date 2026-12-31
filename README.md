@@ -25,7 +25,7 @@ A LeetCode coach for Chrome that remembers how you get stuck.
 extension/   Chrome extension (Manifest V3, plain JavaScript, no build step)
 api/         Vercel functions, one file per endpoint
 lib/         Shared server code
-public/      Landing page, privacy policy, admin page
+site/        Website: Next.js, exported as static files (home, privacy policy, admin page)
 test/        Unit tests and a stand-in LeetCode page
 scripts/     Local server, AI quality tests, packaging
 ```
@@ -59,7 +59,7 @@ scripts/     Local server, AI quality tests, packaging
 ## Running it
 
 ```bash
-npm install
+npm install && npm install --prefix site
 ```
 
 ```bash
@@ -71,7 +71,9 @@ Fill in `.env`, then:
 | Command | What it does |
 |---|---|
 | `npm test` | Unit tests. No network or keys needed |
-| `npm run dev` | Site and API on `localhost:3210`, with data kept in memory |
+| `npm run dev:site` | Website on `localhost:3200`, updating as you edit. It uses the API from `npm run dev` |
+| `npm run build` | Builds the website into `site/out` |
+| `npm run dev` | API and the built website on `localhost:3210`, with data kept in memory |
 | `npm run check:redis` | Confirms your Redis database works, then cleans up after itself |
 | `npm run eval:packs` | Writes hints for 10 problems with the real AI and reports faults |
 | `npm run eval:mistakes` | Measures whether code checks name the right mistake |
@@ -85,4 +87,4 @@ Your code is sent only when you press **Check my code**, and it is not stored. Y
 
 ## License
 
-MIT. Not affiliated with LeetCode. The animations are adapted from the [Subframe Motion Library](https://www.subframe.com/motion); credits are in [`extension/NOTICES.txt`](extension/NOTICES.txt).
+MIT. Not affiliated with LeetCode. Some animations are adapted from the [Subframe Motion Library](https://www.subframe.com/motion); credits are in [`extension/NOTICES.txt`](extension/NOTICES.txt).

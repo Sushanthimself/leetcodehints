@@ -1,10 +1,9 @@
-The motion on the home page (public/site.css, public/home.js) and in the hints card
-(extension/card.css, extension/src/card.js) is adapted from examples in the Subframe
-Motion Library, https://www.subframe.com/motion. The React originals were rewritten as
-plain CSS and JavaScript. All of them use the MIT License.
+Some of the motion on the website (site/app/globals.css, site/components) and in the hints
+card (extension/card.css, extension/src/card.js) is adapted from examples in the Subframe
+Motion Library, https://www.subframe.com/motion. The React originals were rewritten.
+All of them use the MIT License.
 
 Copyright (c) 2026 Subframe
-  folio-stack        Sticky card stack       https://www.subframe.com/motion/folio-stack
   activity-stamp     Stamp on a mistake      https://www.subframe.com/motion/activity-stamp
   tool-call-stack    Expanding rows          https://www.subframe.com/motion/tool-call-stack
   activity-capsule   Button opens to a card  https://www.subframe.com/motion/activity-capsule

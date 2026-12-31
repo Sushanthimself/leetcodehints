@@ -1,5 +1,6 @@
 /**
- * Local stand-in for Vercel: serves public/ and api/*.mjs on one port.
+ * Local stand-in for Vercel: serves the built site (site/out) and api/*.mjs on one port.
+ *   npm run build            builds the site first
  *   npm run dev              in-memory data, nothing shared
  *   npm run dev:redis        real Redis under the "dev:" prefix
  */
@@ -9,7 +10,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".txt": "text/plain", ".xml": "application/xml", ".woff2": "font/woff2" };
 
 async function readBody(req) {
   const chunks = [];
@@ -54,5 +55,5 @@ createServer(async (req, res) => {
   if (pathname.startsWith("/extension/") || pathname.startsWith("/test/")) return serveFile(".", pathname.slice(1), res);
   // A stand-in for LeetCode's problem page, for looking at the card.
   if (pathname.startsWith("/problems/")) return serveFile("test", "harness.html", res);
-  serveFile("public", pathname, res);
+  serveFile("site/out", pathname, res);
 }).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}`));
