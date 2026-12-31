@@ -3,11 +3,12 @@
   document.getElementById("lch-host")?.remove(); // Left behind when the extension is reloaded.
   const { page, api, memory } = LCH;
   const PACK_DAYS = 7;
+  const ERASE_FAILED = "Your history on this device is deleted, but we could not reach the server to delete your activity counts. Try again.";
   const freshProblem = () => ({
     problem: null, pack: null, packError: null, slow: false, shown: 0, deeper: [], rated: {},
     check: null, checkError: null, checking: false,
     solution: null, solutionError: null, solving: false, confirming: false, copied: false,
-    tab: "problem", clearing: false, denied: false, canUndo: false,
+    tab: "problem", clearing: false, eraseFailed: false, denied: false, canUndo: false,
   });
 
   const state = { view: "pill", accepted: false, dark: page.isDark(), checksLeft: null, interested: false, ...freshProblem() };
@@ -229,12 +230,12 @@
     },
 
     async tab(name) {
-      update({ tab: name, clearing: false });
+      update({ tab: name, clearing: false, eraseFailed: false });
       if (name === "patterns") await refresh();
     },
 
     askClear() {
-      update({ clearing: true });
+      update({ clearing: true, eraseFailed: false });
       card.reveal(".note");
     },
     cancelClear: () => update({ clearing: false }),
@@ -250,7 +251,9 @@
       const { solved, checked, counted, ...rest } = saved;
       saved = rest;
       update({ clearing: false, canUndo: false, ...recall() });
-      card.announce("Your history was deleted.");
+      const erased = await api.forget().then(() => true, () => false);
+      guard({ eraseFailed: erased ? false : ERASE_FAILED }, wanted);
+      card.announce(erased ? "Your history was deleted." : ERASE_FAILED);
     },
 
     askSolution() {

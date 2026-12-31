@@ -13,12 +13,15 @@ export function freshStore(now) {
   return store;
 }
 
-export async function call(handler, { method = "POST", body = {}, token, ip = "10.0.0.1", url = "/" } = {}) {
+export async function call(handler, { method = "POST", body = {}, token, ip = "10.0.0.1", url = "/", origin, contentType = "application/json", brokenBody = false } = {}) {
   const res = { status: 0, headers: {}, body: "" };
   res.writeHead = (status, headers = {}) => Object.assign(res, { status, headers }) && res;
   res.end = (text = "") => ((res.body = text), res);
-  const headers = { "x-forwarded-for": ip, ...(token ? { authorization: `Bearer ${token}` } : {}) };
-  await handler({ method, body, headers, url }, res);
+  const headers = { "x-forwarded-for": ip, ...(method === "POST" ? { "content-type": contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(origin ? { origin } : {}) };
+  const req = { method, headers, url, body };
+  // Vercel throws when broken JSON is read.
+  if (brokenBody) Object.defineProperty(req, "body", { get: () => JSON.parse("{") });
+  await handler(req, res);
   return { status: res.status, headers: res.headers, json: res.body ? JSON.parse(res.body) : null };
 }
 

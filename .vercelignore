@@ -11,3 +11,6 @@ test.html
 .env
 .env.*
 .claude
+backups
+SECURITY-AUDIT.md
+CLAUDE.md

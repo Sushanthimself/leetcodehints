@@ -16,7 +16,7 @@ export default function Privacy() {
       <main id="main" className="shell pb-section pt-40 lg:pt-52">
         <article className="policy max-w-[44rem]">
           <h1 className="text-title">Privacy policy</h1>
-          <p className="!mt-6 text-soft">Last updated 30 December 2026</p>
+          <p className="!mt-6 text-soft">Last updated 31 December 2026</p>
           <p>LeetCode Hints is a browser extension that gives hints for LeetCode problems and reviews your code when you ask. This page lists everything it sends and keeps. Nothing is sent until you press &quot;Start using hints&quot;.</p>
 
           <h2>What is sent</h2>
@@ -46,7 +46,8 @@ export default function Privacy() {
           <p>Our use of information received from the extension follows the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
 
           <h2>Questions or deletion</h2>
-          <p>Open an issue on <a href={ISSUES} className="text-link">GitHub</a>. Issues are public, so leave out anything private. Because installs are anonymous, removing the extension is the simplest way to stop all collection.</p>
+          <p>Open an issue on <a href={ISSUES} className="text-link">GitHub</a>. Issues are public, so leave out anything private.</p>
+          <p>To delete what we keep about your install, press &quot;Delete history&quot; under &quot;Your patterns&quot;. It removes the history on your device, your activity counts on our server, and your random ID. Do this before you remove the extension, because afterwards we cannot tell which counts were yours. Daily limit counters disappear within 24 hours. Overall totals stay, because they are not linked to anyone.</p>
         </article>
       </main>
       <Footer />

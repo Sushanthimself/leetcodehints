@@ -31,5 +31,13 @@ LCH.api = (() => {
 
   document.addEventListener("visibilitychange", () => document.hidden && flush());
 
-  return { call, track, heartbeat: () => (queue.length ? flush() : call("event", {}).catch(() => {})) };
+  /** Unsent activity goes too, so it does not turn up under the next ID. */
+  function forget() {
+    clearTimeout(timer);
+    timer = null;
+    queue = [];
+    return call("forget", {});
+  }
+
+  return { call, track, forget, heartbeat: () => (queue.length ? flush() : call("event", {}).catch(() => {})) };
 })();

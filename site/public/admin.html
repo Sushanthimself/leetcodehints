@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Usage: LeetCode Hints</title>
+<link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
@@ -81,11 +82,13 @@
     $("content").hidden = false;
   }
 
+  let current = null;
+
   async function load(password) {
     const res = await fetch("/api/admin", { headers: { Authorization: `Bearer ${password}` } });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
-    sessionStorage.setItem("admin", password); // Cleared when this tab closes.
+    current = password; // Kept in memory only, so nothing is left in the browser after a refresh.
     show(data);
   }
 
@@ -100,9 +103,7 @@
     }
   });
 
-  const remembered = sessionStorage.getItem("admin");
-  if (remembered) load(remembered).catch(() => sessionStorage.removeItem("admin"));
-  setInterval(() => !document.hidden && sessionStorage.getItem("admin") && load(sessionStorage.getItem("admin")).catch(() => {}), 60000);
+  setInterval(() => !document.hidden && current && load(current).catch(() => {}), 60000);
 </script>
 </body>
 </html>

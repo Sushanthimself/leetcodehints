@@ -6,3 +6,5 @@ node_modules/
 .claude/
 *.zip
 dist/
+backups/
+SECURITY-AUDIT.md

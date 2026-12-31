@@ -4,9 +4,11 @@
  */
 const API = "https://leetcodehints.vercel.app/api";
 const TIMEOUT_MS = 25000; // Chrome stops a worker whose request takes over 30 seconds.
-const PATHS = new Set(["pack", "solution", "check", "event"]);
+const PATHS = new Set(["pack", "solution", "check", "event", "forget"]);
 
 let registering = null;
+let forgetting = null;
+const events = new Set(); // Activity reports that have not been answered yet.
 
 async function getToken() {
   const { install } = await chrome.storage.local.get("install");
@@ -37,7 +39,26 @@ async function send(path, body, token) {
   }
 }
 
-async function request(path, body) {
+/**
+ * Deleting waits for reports already on their way, and new requests wait for the deletion.
+ * Otherwise a late report would bring the deleted activity back.
+ */
+function request(path, body) {
+  const before = path === "forget" ? Promise.allSettled([...events]) : forgetting;
+  const result = Promise.resolve(before).then(() => ask(path, body));
+  if (path === "forget") {
+    const mine = (forgetting = result.finally(() => {
+      if (forgetting === mine) forgetting = null;
+    }));
+  }
+  if (path === "event") {
+    events.add(result);
+    result.finally(() => events.delete(result));
+  }
+  return result;
+}
+
+async function ask(path, body) {
   let token = await getToken();
   if (!token) return { ok: false, code: "offline", message: "We could not reach the server. Check your connection and try again." };
   let result = await send(path, body, token);
@@ -46,6 +67,8 @@ async function request(path, body) {
     token = await getToken();
     if (token) result = await send(path, body, token);
   }
+  // The server deleted this install's activity, so drop the ID that was tied to it.
+  if (path === "forget" && result.ok) await chrome.storage.local.remove("install");
   // A new problem can take a while to write. The server keeps going, so ask again.
   for (let i = 0; path === "pack" && i < 3 && ["slow", "still_writing"].includes(result.code); i += 1) {
     result = await send(path, body, token);

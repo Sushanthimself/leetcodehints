@@ -6,10 +6,13 @@
  */
 import { isInternal, requireInstall } from "../lib/auth.mjs";
 import { endpoint, sendJson } from "../lib/http.mjs";
-import { requireQuota } from "../lib/limits.mjs";
+import { LIMITS, requireQuota } from "../lib/limits.mjs";
 import { heartbeat, recordActivity } from "../lib/metrics.mjs";
+import { packExists } from "../lib/packs.mjs";
+import { isHash, isSlug } from "../lib/problem.mjs";
 import { getStore, k } from "../lib/store.mjs";
 
+const MAX_RATINGS = 5; // Each one costs database commands, and nobody rates faster than this.
 const clamp = (value, max) => Math.min(max, Math.max(0, Math.trunc(Number(value)) || 0));
 
 /** Turns client events into counters. Unknown or odd events are ignored. */
@@ -32,12 +35,21 @@ export function tally(events) {
       add("resolves");
       add("resolveFirstHints", clamp(event.firstHints, 9));
       add("resolveSecondHints", clamp(event.secondHints, 9));
-    } else if (event?.type === "rate" && /^[a-z0-9-]{1,150}$/.test(event.slug) && /^[0-9a-f]{16}$/.test(event.hash)) {
+    } else if (event?.type === "rate" && isSlug(event.slug) && isHash(event.hash)) {
       add(event.up === true ? "ratedUp" : "ratedDown");
-      ratings.push({ key: `rating:${event.slug}:${event.hash}`, field: `${clamp(event.hint, 9)}:${event.up === true ? "up" : "down"}` });
+      if (ratings.length < MAX_RATINGS) ratings.push({ slug: event.slug, hash: event.hash, field: `${clamp(event.hint, 9)}:${event.up === true ? "up" : "down"}` });
     }
   }
   return { added, ratings };
+}
+
+// The card sends one every two minutes. Anything faster never reaches the database.
+let beats = new Map();
+function isNewBeat(installId, now = Date.now()) {
+  if (now - (beats.get(installId) || 0) < 60_000) return false;
+  if (beats.size > 10_000) beats = new Map();
+  beats.set(installId, now);
+  return true;
 }
 
 export default endpoint("POST", async (req, res) => {
@@ -46,13 +58,16 @@ export default endpoint("POST", async (req, res) => {
 
   const events = Array.isArray(req.body.events) ? req.body.events.slice(0, 20) : [];
   if (!events.length) {
-    await heartbeat(installId);
+    if (isNewBeat(installId)) await heartbeat(installId);
     return sendJson(res, 200, { ok: true });
   }
 
-  await requireQuota("events", installId, 1000, "Too many events today.");
+  await requireQuota("events", installId, LIMITS.eventsPerInstall(), "Too many events today.", events.length);
   const { added, ratings } = tally(events);
   if (Object.keys(added).length) await recordActivity(installId, added);
-  for (const { key, field } of ratings) await getStore().hincrby(k(key), field, 1);
+  for (const { slug, hash, field } of ratings) {
+    // Only for hints we really wrote, so nobody can fill the database with made-up problems.
+    if (await packExists(slug, hash)) await getStore().hincrby(k(`rating:${slug}:${hash}`), field, 1);
+  }
   sendJson(res, 200, { ok: true });
 });

@@ -41,9 +41,9 @@ scripts/     Local server, AI quality tests, packaging
 | 1 or 2 hints | 7 days |
 | None | 21 days, or double the last gap when solved again, up to 180 |
 
-**The cache cannot be poisoned.** Each entry is filed under a hash of everything that went into the prompt, so altered input only ever affects the person who sent it.
+**The cache cannot be poisoned.** Each entry is filed under a hash of everything that went into the prompt, so altered input only affects the person who sent it. Page text that differs slightly can share a default set of hints, but only after three networks send the same text within a day.
 
-**Limits without accounts.** The server gives each install a random signed ID. Daily limits apply per install and per network, with an overall daily ceiling on AI calls.
+**Limits without accounts.** The server gives each install a random signed ID. Daily limits apply per install and per network. Every AI call, retries included, counts towards one daily cap (`AI_CALLS_PER_DAY`, 500 by default).
 
 | Endpoint | Purpose |
 |---|---|
@@ -52,6 +52,7 @@ scripts/     Local server, AI quality tests, packaging
 | `POST /api/check` | Reviews the user's code |
 | `POST /api/solution` | Solution in one language |
 | `POST /api/event` | Usage counts and the "live now" signal |
+| `POST /api/forget` | Deletes the install's activity |
 | `GET /api/stats` | Public totals and README badges |
 | `GET /api/admin` | Per-install activity, password protected |
 | `POST /api/hint` | Old endpoint for extension versions up to 2.x |
@@ -74,6 +75,8 @@ Fill in `.env`, then:
 | `npm run dev:site` | Website on `localhost:3200`, updating as you edit. It uses the API from `npm run dev` |
 | `npm run build` | Builds the website into `site/out` |
 | `npm run dev` | API and the built website on `localhost:3210`, with data kept in memory |
+| `npm run backup` | Saves the database to a private file in `backups/` |
+| `npm run backup:check` | Restores the newest backup under a throwaway name, compares it, then cleans up |
 | `npm run check:redis` | Confirms your Redis database works, then cleans up after itself |
 | `npm run eval:packs` | Writes hints for 10 problems with the real AI and reports faults |
 | `npm run eval:mistakes` | Measures whether code checks name the right mistake |
@@ -83,7 +86,11 @@ With `npm run dev` running, open `http://localhost:3210/problems/two-sum/?scenar
 
 ## Privacy
 
-Your code is sent only when you press **Check my code**, and it is not stored. Your mistake history and review dates never leave your device. There are no accounts, names or emails. See the [privacy policy](https://leetcodehints.vercel.app/privacy).
+Your code is sent only when you press **Check my code**, and it is not stored. Your mistake history and review dates never leave your device. There are no accounts, names or emails. "Delete history" in the card also deletes your activity counts from the server. See the [privacy policy](https://leetcodehints.vercel.app/privacy).
+
+## Security
+
+Please report problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

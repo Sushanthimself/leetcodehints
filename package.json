@@ -11,6 +11,8 @@
     "eval:packs": "node --env-file=.env scripts/eval-packs.mjs",
     "eval:mistakes": "node --env-file=.env scripts/eval-mistakes.mjs",
     "check:redis": "node --env-file=.env scripts/check-redis.mjs",
+    "backup": "node --env-file=.env scripts/backup.mjs save",
+    "backup:check": "node --env-file=.env scripts/backup.mjs check",
     "package": "node scripts/package.mjs"
   },
   "repository": {

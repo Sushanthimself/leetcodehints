@@ -9,11 +9,11 @@ function start(respond, stored = {}) {
   const requests = [];
   let onMessage;
   const context = {
-    AbortSignal, Set, console,
+    AbortSignal, Set, Promise, console,
     fetch: async (url, options) => {
       const path = url.split("/api/")[1];
       requests.push({ path, token: options.headers.Authorization });
-      const reply = respond(path, requests.length, options.headers.Authorization);
+      const reply = await respond(path, requests.length, options.headers.Authorization);
       if (reply instanceof Error) throw reply;
       return Response.json(reply.body, { status: reply.status || 200 });
     },
@@ -58,6 +58,27 @@ test("gives a usable message when offline, and passes server messages on", async
   assert.equal((await offline.ask("check")).code, "offline");
   const limited = start(() => ({ status: 429, body: { code: "limit_check", error: "Used up", resetsInSeconds: 9 } }), { install: { token: "t" } });
   assert.deepEqual(plain(await limited.ask("check")), { ok: false, code: "limit_check", message: "Used up", resetsInSeconds: 9 });
+});
+
+test("drops its ID once the server has deleted its activity, but not if that failed", async () => {
+  const good = start(() => ({ body: { ok: true } }), { install: { token: "t" } });
+  await good.ask("forget");
+  assert.equal(good.stored.install, undefined);
+  const offline = start(() => new TypeError("Failed to fetch"), { install: { token: "t" } });
+  assert.equal((await offline.ask("forget")).ok, false);
+  assert.equal(offline.stored.install.token, "t");
+});
+
+test("deleting waits for reports on their way, and later reports use a new ID", async () => {
+  const order = [];
+  const respond = async (path, _, token) => {
+    if (path === "event") await new Promise((resolve) => setTimeout(resolve, 30));
+    order.push(`${path} ${token || "none"}`);
+    return { body: path === "register" ? { id: "u2", token: "new" } : { ok: true } };
+  };
+  const { ask } = start(respond, { install: { token: "old" } });
+  await Promise.all([ask("event"), ask("forget"), ask("event")]);
+  assert.deepEqual(order, ["event Bearer old", "forget Bearer old", "register none", "event Bearer new"]);
 });
 
 test("ignores paths it does not know", async () => {

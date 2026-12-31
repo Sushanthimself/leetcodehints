@@ -13,7 +13,7 @@ beforeEach(() => {
   delete process.env.AI_CALLS_PER_DAY;
 });
 
-const open = (body, install = createInstall()) => call(packHandler, { body, token: install.token });
+const open = (body, install = createInstall(), ip) => call(packHandler, { body, token: install.token, ip });
 
 test("turns problem HTML into readable text", () => {
   assert.equal(htmlToText("<p>n &lt;= 10<sup>4</sup></p><ul><li>a&nbsp;b</li></ul>"), "n <= 10^4\n\n- a b");
@@ -48,22 +48,21 @@ test("altered problem text cannot change what others see", async () => {
   assert.equal(calls.length, 2);
 });
 
-test("page-scraped text only gets the default pack after three installs agree", async () => {
+test("page-scraped text only gets the default pack after three networks agree", async () => {
   const calls = fakeGemini(() => ({ json: goodPack() }));
   const scraped = (n) => problemBody({ source: "dom", content: `<p>Slightly different scraped text for the same problem, number ${n}.</p>` });
-  await open(problemBody());
+  await open(problemBody(), createInstall(), "10.0.0.1");
   await open(scraped(1));
-  assert.equal(calls.length, 2, "no default after one install");
-  await open(problemBody());
-  await open(problemBody());
+  assert.equal(calls.length, 2, "no default after one network");
+  await open(problemBody(), createInstall(), "10.0.0.2");
+  await open(problemBody(), createInstall(), "10.0.0.3");
   await open(scraped(2));
   assert.equal(calls.length, 2, "default used after three");
 });
 
-test("the same install voting repeatedly does not set the default", async () => {
+test("one network with many installs cannot set the default", async () => {
   const calls = fakeGemini(() => ({ json: goodPack() }));
-  const install = createInstall();
-  for (let i = 0; i < 5; i += 1) await open(problemBody(), install);
+  for (let i = 0; i < 5; i += 1) await open(problemBody(), createInstall(), "9.9.9.9");
   await open(problemBody({ source: "dom", content: "<p>Scraped text that is a little different from the page data.</p>" }));
   assert.equal(calls.length, 2);
 });

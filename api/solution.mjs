@@ -2,7 +2,7 @@
 import { requireInstall } from "../lib/auth.mjs";
 import { backupModel, generate, mainModel, stripFences } from "../lib/gemini.mjs";
 import { HttpError, endpoint, sendJson } from "../lib/http.mjs";
-import { LIMITS, requireBudget, requireQuota } from "../lib/limits.mjs";
+import { ipId, requireGeneration } from "../lib/limits.mjs";
 import { loadPack } from "../lib/packs.mjs";
 import { LANGUAGES, parseCode, parseHash, parseLanguage, parseSlug, sha } from "../lib/problem.mjs";
 import { getStore, k } from "../lib/store.mjs";
@@ -22,15 +22,14 @@ export default endpoint("POST", async (req, res) => {
 
   const store = getStore();
   // The starter code shapes the prompt, so it is part of the key.
-  const key = k(`solution:v1:${slug}:${hash}:${language}:${sha(starter, 12)}`);
+  const key = k(`solution:v2:${slug}:${hash}:${language}:${sha(starter, 32)}`);
   const saved = await store.get(key);
   if (saved) return sendJson(res, 200, { code: saved.code, cached: true });
 
   const pack = await loadPack(slug, hash);
   if (!pack) throw new HttpError(409, "pack_missing", "Reload the hints for this problem, then try again.");
 
-  await requireQuota("gen", installId, LIMITS.generationsPerInstall(), "You have reached today's limit for new solutions. Try again tomorrow.");
-  await requireBudget();
+  const quota = await requireGeneration(installId, req, "You have reached today's limit for new solutions. Try again tomorrow.");
   const { text } = await generate({
     models: [mainModel(), backupModel()],
     system: SYSTEM,
@@ -38,6 +37,10 @@ export default endpoint("POST", async (req, res) => {
     thinkingLevel: "low",
     maxOutputTokens: 6000,
     timeoutMs: 20000,
+    network: ipId(req),
+  }).catch(async (err) => {
+    if (err.paid === false) await quota.refund();
+    throw err;
   });
   const code = stripFences(text);
   await store.set(key, { code }, { ex: 180 * 86400 });

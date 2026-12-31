@@ -7,7 +7,7 @@
 import { requireInstall } from "../lib/auth.mjs";
 import { reviewCode } from "../lib/check.mjs";
 import { HttpError, endpoint, sendJson } from "../lib/http.mjs";
-import { LIMITS, ipId, peek, requireBudget, requireQuota } from "../lib/limits.mjs";
+import { LIMITS, ipId, peek, requireQuota } from "../lib/limits.mjs";
 import { MISTAKE_TYPES } from "../lib/mistakes.mjs";
 import { loadPack } from "../lib/packs.mjs";
 import { parseCode, parseHash, parseLanguage, parseSlug, sha } from "../lib/problem.mjs";
@@ -49,14 +49,15 @@ export default endpoint("POST", async (req, res) => {
   if (!pack) throw new HttpError(409, "pack_missing", "Reload the hints for this problem, then try again.");
 
   const quota = await requireQuota("check", installId, max, `You have used all ${max} code checks for today.`);
-  try {
-    await requireQuota("check-ip", ipId(req), LIMITS.checksPerIp(), "This network has used today's code checks. Try again tomorrow.");
-    await requireBudget();
-    const { review } = await reviewCode({ pack, language, code });
-    await store.set(key, review, { ex: 86400 });
-    sendJson(res, 200, { ...withLabel(review), checksLeft: quota.remaining });
-  } catch (err) {
-    await quota.refund(); // A failed check should not cost the user one.
+  const network = ipId(req);
+  const share = await requireQuota("check-ip", network, LIMITS.checksPerIp(), "This network has used today's code checks. Try again tomorrow.").catch(async (err) => {
+    await quota.refund();
     throw err;
-  }
+  });
+  const { review } = await reviewCode({ pack, language, code, network }).catch(async (err) => {
+    if (err.paid === false) await Promise.all([quota.refund(), share.refund()]); // Only a failure known to be free is given back.
+    throw err;
+  });
+  await store.set(key, review, { ex: 86400 });
+  sendJson(res, 200, { ...withLabel(review), checksLeft: quota.remaining });
 });

@@ -209,6 +209,18 @@ LCH.createCard = (actions) => {
 
   const problemLink = (problem) => h("a", { href: `/problems/${problem.slug}/` }, problem.title);
 
+  function erase(s) {
+    if (s.clearing) {
+      return h("div", { class: "note" },
+        h("p", {}, "Delete your mistakes, solved problems and review dates here, and your activity counts on our server? This cannot be undone."),
+        h("div", { class: "row" }, button("Delete history", actions.clearHistory, { class: "small" }), button("Keep it", actions.cancelClear, { class: "small" })));
+    }
+    return [
+      s.eraseFailed && h("p", { class: "soft", role: "alert" }, s.eraseFailed),
+      h("div", { class: "row" }, h("span", { class: "muted" }, "Kept on this device only."), h("span", { class: "spacer" }), link("Delete history", actions.askClear, { "data-key": "ask-clear" })),
+    ];
+  }
+
   function patterns(s) {
     const p = s.patterns;
     if (!p) return h("div", { class: "body", "aria-busy": "true" }, h("div", { class: "bone" }));
@@ -216,7 +228,8 @@ LCH.createCard = (actions) => {
       return h("div", { class: "body" },
         h("h2", {}, "No patterns yet"),
         h("p", { class: "soft" }, "Check your code on three problems and this page will show the mistakes you repeat, with a habit to fix each one. Problems you solve come back here for review."),
-        h("div", { class: "row" }, button("Back to this problem", () => actions.tab("problem"))));
+        h("div", { class: "row" }, button("Back to this problem", () => actions.tab("problem"))),
+        erase(s));
     }
     const most = Math.max(1, ...p.weeks.map((w) => w.average));
     return h("div", { class: "body wide" },
@@ -241,9 +254,7 @@ LCH.createCard = (actions) => {
             h("td", { class: "bar" }, h("span", { style: `width:${Math.max(2, (w.average / most) * 100)}%` })),
             h("td", {}, String(w.average)))))),
         h("p", { class: "muted" }, "Opening the solution counts as using every hint.")),
-      s.clearing
-        ? h("div", { class: "note" }, h("p", {}, "Delete your mistakes, solved problems and review dates? This cannot be undone."), h("div", { class: "row" }, button("Delete history", actions.clearHistory, { class: "small" }), button("Keep it", actions.cancelClear, { class: "small" })))
-        : h("div", { class: "row" }, h("span", { class: "muted" }, "Kept on this device only."), h("span", { class: "spacer" }), link("Delete history", actions.askClear, { "data-key": "ask-clear" })));
+      erase(s));
   }
 
   function tabs(s) {

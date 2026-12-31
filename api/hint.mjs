@@ -6,7 +6,7 @@
  */
 import { backupModel, generate, mainModel, stripFences } from "../lib/gemini.mjs";
 import { HttpError, endpoint, sendJson } from "../lib/http.mjs";
-import { LIMITS, ipId, requireBudget, requireQuota } from "../lib/limits.mjs";
+import { LIMITS, ipId, requireQuota } from "../lib/limits.mjs";
 import { sha } from "../lib/problem.mjs";
 import { getStore, k } from "../lib/store.mjs";
 
@@ -46,9 +46,14 @@ export default endpoint("POST", async (req, res) => {
   const saved = await store.get(key);
   if (saved) return sendJson(res, 200, { hint: saved.hint, cached: true });
 
-  await requireQuota("legacy", ipId(req), LIMITS.legacyHintsPerIp(), "You have reached today's hint limit. Try again tomorrow.");
-  await requireBudget();
-  const { text } = await generate({ models: [mainModel(), backupModel()], system: SYSTEM, prompt, thinkingLevel: "low", maxOutputTokens: 4096, timeoutMs: 20000 });
+  const network = ipId(req);
+  const quota = await requireQuota("legacy", network, LIMITS.legacyHintsPerIp(), "You have reached today's hint limit. Try again tomorrow.");
+  // This endpoint takes any text and needs no install, so it gets a small share of the daily cap.
+  const share = await requireQuota("legacy-all", "all", LIMITS.legacyHintsTotal(), "This older version has used today's hints. Update the extension to keep going.");
+  const { text } = await generate({ models: [mainModel(), backupModel()], system: SYSTEM, prompt, thinkingLevel: "low", maxOutputTokens: 4096, timeoutMs: 20000, network }).catch(async (err) => {
+    if (err.paid === false) await Promise.all([quota.refund(), share.refund()]);
+    throw err;
+  });
   const hint = stripFences(text);
   await store.set(key, { hint }, { ex: 30 * 86400 });
   sendJson(res, 200, { hint, cached: false });
