@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { call, fakeGemini, freshStore, goodPack, problemBody } from "./helpers.mjs";
+import { mainModel } from "../lib/gemini.mjs";
 import packHandler from "../api/pack.mjs";
 import { createInstall } from "../lib/auth.mjs";
 import { inspectPack } from "../lib/packs.mjs";
@@ -76,13 +77,13 @@ test("cut-off answers are never stored", async () => {
 });
 
 test("falls back to the second model when the first is overloaded", async () => {
-  const calls = fakeGemini((_, __, url) => (url.includes("flash-lite") ? { httpStatus: 503 } : { json: goodPack() }));
+  const calls = fakeGemini((_, __, url) => (url.includes(mainModel()) ? { httpStatus: 503 } : { json: goodPack() }));
   assert.equal((await open(problemBody())).status, 200);
-  assert.deepEqual(calls.map((c) => c.url.includes("flash-lite")), [true, true, true, false], "two retries, then the backup");
+  assert.deepEqual(calls.map((c) => c.url.includes(mainModel())), [true, false], "straight to the backup, without waiting");
 });
 
 test("moves straight to the backup when the quota is used up", async () => {
-  const calls = fakeGemini((_, __, url) => (url.includes("flash-lite") ? { httpStatus: 429 } : { json: goodPack() }));
+  const calls = fakeGemini((_, __, url) => (url.includes(mainModel()) ? { httpStatus: 429 } : { json: goodPack() }));
   assert.equal((await open(problemBody())).status, 200);
   assert.equal(calls.length, 2);
 });

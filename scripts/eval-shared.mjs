@@ -9,7 +9,7 @@ setStore(new MemoryStore()); // Evaluations never touch real data.
 
 // USD per million tokens, input then output (thinking is billed as output).
 // From ai.google.dev/gemini-api/docs/pricing. Flash uses its price from 1 Jan 2027.
-const PRICES = { "gemini-3.8-flash": [1.5, 7.5], "gemini-3.5-flash-lite": [0.3, 2.5] };
+const PRICES = { "gemini-3.8-flash": [1.5, 7.5], "gemini-3.5-flash-lite": [0.3, 2.5], "gemini-3.1-flash-lite": [0.25, 1.5] };
 
 export function cost(model, usage) {
   const [input, output] = PRICES[model] || [0, 0];

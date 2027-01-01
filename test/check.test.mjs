@@ -107,3 +107,33 @@ test("old extension versions still work, and cannot poison each other", async ()
   assert.deepEqual((await old()).json, { hint: "good hint", cached: true });
   assert.equal(calls.length, 2);
 });
+
+test("a nudge about slow code never names the technique", async () => {
+  const ask = async (extra, code) => {
+    fakeGemini(() => ({ json: review(extra) }));
+    return (await check(code)).json.nudge;
+  };
+  const spoiler = "How could a hash map avoid the second loop?";
+  assert.equal(await ask({ mistakeType: "too_slow", nudge: spoiler }, "for a\n  for b"), MISTAKE_TYPES.too_slow[2]);
+  assert.equal(await ask({ status: "wrong_approach", mistakeType: "duplicates", nudge: spoiler }, "sort first"), "Try [3,3].", "the pack's own nudge for that mistake");
+  assert.equal(await ask({ status: "wrong_approach", mistakeType: "none", nudge: spoiler }, "guess"), MISTAKE_TYPES.wrong_approach[2]);
+  assert.equal(await ask({ mistakeType: "too_slow", nudge: "How many steps for 10,000 numbers?" }, "for c"), "How many steps for 10,000 numbers?");
+});
+
+test("a nudge may name the technique once the user has found it", async () => {
+  const nudge = "What is in the hash map when you reach the first number?";
+  fakeGemini(() => ({ json: review({ nudge }) }));
+  assert.equal((await check("seen = {}")).json.nudge, nudge);
+  fakeGemini(() => ({ json: review({ mistakeType: "too_slow", nudge }) }));
+  assert.equal((await check("# rebuild the hash map every time")).json.nudge, nudge);
+});
+
+test("the AI is told that wrong answers come before speed", async () => {
+  const calls = fakeGemini(() => ({ json: review() }));
+  await check("a\nb");
+  const { system_instruction: system, contents, generationConfig } = calls[0].request;
+  assert.match(system.parts[0].text, /Wrong answers come before speed/);
+  assert.match(contents[0].parts[0].text, /Words that give the technique away: Hash map lookup, hash map, dictionary/);
+  const order = generationConfig.responseSchema.propertyOrdering;
+  assert.ok(order.indexOf("failingInput") < order.indexOf("mistakeType"), "it looks for a failing input before it picks a label");
+});

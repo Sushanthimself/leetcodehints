@@ -1,6 +1,6 @@
 /** POST /api/solution { slug, hash, language, starter } -> { code, cached } */
 import { requireInstall } from "../lib/auth.mjs";
-import { backupModel, generate, mainModel, stripFences } from "../lib/gemini.mjs";
+import { WHILE_WAITING, backupModel, generate, mainModel, stripFences } from "../lib/gemini.mjs";
 import { HttpError, endpoint, sendJson } from "../lib/http.mjs";
 import { ipId, requireGeneration } from "../lib/limits.mjs";
 import { loadPack } from "../lib/packs.mjs";
@@ -36,7 +36,7 @@ export default endpoint("POST", async (req, res) => {
     prompt: `Language: ${LANGUAGES[language]}\n\n<reference>\n${pack.referenceSolution}\n</reference>\n\n<starter>\n${starter || "(none)"}\n</starter>`,
     thinkingLevel: "low",
     maxOutputTokens: 6000,
-    timeoutMs: 20000,
+    ...WHILE_WAITING,
     network: ipId(req),
   }).catch(async (err) => {
     if (err.paid === false) await quota.refund();

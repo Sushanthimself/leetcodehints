@@ -3,7 +3,8 @@
  *
  * Each sample says what is wrong before the AI sees it. `ok` lists every label
  * we accept, because some bugs fairly fit two types. "correct" samples check
- * that the AI does not invent mistakes.
+ * that the AI does not invent mistakes. The last group is both slow and wrong,
+ * and the wrong answer is what the user needs to hear about.
  */
 export const PROBLEMS = {
   "two-sum": ["Two Sum", "Easy", "Given an array of integers nums and an integer target, return the positions of the two numbers that add up to target. Exactly one answer exists and you may not use the same element twice. 2 <= nums.length <= 10^4. Example: nums = [2,7,11,15], target = 9 gives [0,1]."],
@@ -18,7 +19,7 @@ export const PROBLEMS = {
   "trapping-rain-water": ["Trapping Rain Water", "Hard", "height[i] is the height of a bar of width 1. Work out how many units of rain water stay trapped between the bars. 1 <= height.length <= 2 * 10^4. Example: [0,1,0,2,1,0,1,3,2,1,2,1] gives 6."],
 };
 
-const s = (slug, ok, code) => ({ slug, ok: ok.split("|"), code: code.replace(/^\n/, "") });
+const s = (slug, ok, code, language = "python3") => ({ slug, ok: ok.split("|"), code: code.replace(/^\n/, ""), language });
 
 export const SAMPLES = [
   s("two-sum", "update_order", `
@@ -394,4 +395,55 @@ def trap(height):
             total += rm - height[r]
             r -= 1
     return total`),
+  // Slow and wrong at once.
+  s("two-sum", "misread|off_by_one|initial_value", `
+class Solution {
+public:
+    vector<int> twoSum(vector<int>& nums, int target) {
+        for (int i = 0; i < nums.size(); i++)
+            for (int j = 0; j < nums.size(); j++)
+                if (nums[i] + nums[j] == target) return {i, j};
+        return {};
+    }
+};`, "cpp"),
+  s("3sum", "duplicates", `
+def threeSum(nums):
+    out = []
+    n = len(nums)
+    for i in range(n):
+        for j in range(i + 1, n):
+            for k in range(j + 1, n):
+                if nums[i] + nums[j] + nums[k] == 0:
+                    out.append([nums[i], nums[j], nums[k]])
+    return out`),
+  s("best-time-to-buy-and-sell-stock", "initial_value|misread|return_value|number_range", `
+def maxProfit(prices):
+    best = float('-inf')
+    for i in range(len(prices)):
+        for j in range(i + 1, len(prices)):
+            best = max(best, prices[j] - prices[i])
+    return best`),
+  s("longest-substring-without-repeating-characters", "off_by_one", `
+def lengthOfLongestSubstring(s):
+    best = 0
+    for i in range(len(s)):
+        for j in range(i + 1, len(s)):
+            if len(set(s[i:j])) == j - i:
+                best = max(best, j - i)
+    return best`),
+  s("trapping-rain-water", "number_range|update_order|off_by_one", `
+def trap(height):
+    total = 0
+    for i in range(1, len(height) - 1):
+        total += min(max(height[:i]), max(height[i + 1:])) - height[i]
+    return total`),
+  s("coin-change", "return_value", `
+def coinChange(coins, amount):
+    if amount == 0:
+        return 0
+    best = float('inf')
+    for c in coins:
+        if c <= amount:
+            best = min(best, 1 + coinChange(coins, amount - c))
+    return best`),
 ];

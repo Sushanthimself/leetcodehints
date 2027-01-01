@@ -1,12 +1,13 @@
 /** Writes hint packs for 10 problems on each model. Usage: npm run eval:packs [out.json] */
 import { writeFile } from "node:fs/promises";
+import { backupModel, mainModel } from "../lib/gemini.mjs";
 import { writePack } from "../lib/packs.mjs";
 import { PROBLEMS } from "./eval-data.mjs";
 import { cost, inBatches, problem } from "./eval-shared.mjs";
 
 const slugs = process.env.SLUGS?.split(",") || Object.keys(PROBLEMS);
 const all = {};
-for (const model of (process.env.MODELS || "gemini-3.5-flash-lite,gemini-3.8-flash").split(",")) {
+for (const model of (process.env.MODELS || `${mainModel()},${backupModel()}`).split(",")) {
   const rows = await inBatches(slugs, Number(process.env.PARALLEL) || 3, async (slug) => {
     const started = Date.now();
     try {

@@ -41,7 +41,7 @@ export default endpoint("POST", async (req, res) => {
   }
 
   const store = getStore();
-  const key = k(`check:v1:${slug}:${hash}:${language}:${sha(code, 24)}`);
+  const key = k(`check:v2:${slug}:${hash}:${language}:${sha(code, 24)}`);
   const saved = await store.get(key);
   if (saved) return sendJson(res, 200, { ...withLabel(saved), checksLeft: await peek("check", installId, max) });
 
